@@ -1,0 +1,799 @@
+<!--pages/index/index.wxml-->
+<view class="page {{theme == 'dark' ? 'dark' : ''}}">
+
+  <!-- 右上角固定按钮 -->
+  <view class="top-actions">
+    <view class="icon-btn" hover-class="icon-btn-hover" bindtap="toggleTheme">
+      <text class="icon-text">{{theme == 'dark' ? '☀️' : '🌙'}}</text>
+    </view>
+    <view class="icon-btn" hover-class="icon-btn-hover" bindtap="confirmClearAll">
+      <text class="icon-text">🗑️</text>
+    </view>
+  </view>
+
+  <view class="container">
+
+    <!-- ============ Step 0 首屏模式选择 ============ -->
+    <block wx:if="{{currentStep == 0}}">
+
+      <view class="header">
+        <view class="h1">这活值吗</view>
+        <view class="subtitle">结合收入、社保、工时、安全、城市和家庭现实，做一次本地自评</view>
+      </view>
+
+      <!-- 首页免责声明 -->
+      <view class="disclaimer-card">
+        <text class="disclaimer-text">⚠️ 仅供参考：本工具只是个人自评记录，不构成职业、法律或医疗建议，结果没有实际证明效力。</text>
+      </view>
+
+      <!-- 首次引导 -->
+      <view class="guide-card" wx:if="{{!guideClosed}}">
+        <view class="guide-title">📌 使用说明</view>
+        <view class="guide-item">1. 选择「我正在干这份活」或「我准备接这份活」模式</view>
+        <view class="guide-item">2. 按 1-10 分记录真实感受</view>
+        <view class="guide-item">3. 所有数据只保存在本机微信缓存中</view>
+        <view class="guide-close" hover-class="guide-close-hover" bindtap="closeGuide">
+          <text>知道了</text>
+        </view>
+      </view>
+
+      <view class="mode-grid">
+
+        <view class="mode-card" hover-class="mode-card-hover" hover-stay-time="100" bindtap="selectMode" data-mode="in_career">
+          <view class="mode-icon">📋</view>
+          <view class="h2">我正在干这份活</view>
+          <view class="mode-desc">想判断这份工作还值不值得继续</view>
+          <view class="mode-footer">
+            <view class="mode-btn">开始自评</view>
+          </view>
+        </view>
+
+        <view class="mode-card" hover-class="mode-card-hover" hover-stay-time="100" bindtap="selectMode" data-mode="new_offer">
+          <view class="mode-icon">🎯</view>
+          <view class="h2">我准备接这份活</view>
+          <view class="mode-desc">想判断这个机会值不值得去</view>
+          <view class="mode-footer">
+            <view class="mode-btn">开始自评</view>
+          </view>
+        </view>
+
+      </view>
+
+      <view class="footer-tip">纯本地工具 · 数据不上传 · 仅存微信本地缓存 · 结果仅供参考</view>
+
+    </block>
+
+    <!-- ============ Step 1-7 测评流程 ============ -->
+    <block wx:elif="{{currentStep >= 1 && currentStep <= 7}}">
+
+      <!-- 顶部进度条：所有步骤统一简化版 -->
+      <view class="progress-bar-wrap">
+        <view class="simple-progress">
+          <view class="simple-progress-header">
+            <text class="simple-progress-count">第 {{currentStep}} 步 / 共 {{totalSteps}} 步</text>
+            <text class="simple-progress-title">{{currentStepTitle}}</text>
+          </view>
+          <view class="simple-progress-track">
+            <view class="simple-progress-fill" style="width: {{progressPercent}}%;"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ Step 1：基础信息 ============ -->
+      <view class="card block-card step1-card" wx:if="{{currentStep == 1}}">
+        <view class="h2">基础信息</view>
+        <view class="subtitle-block">
+          <text wx:if="{{mode == 'new_offer'}}">先记录这个机会的基本情况，越真实越好。</text>
+          <text wx:else>先记录你当前工作的基本情况，越真实越好。</text>
+        </view>
+
+        <!-- 卡片 1：身份与工作类型 -->
+        <view class="sub-card">
+          <view class="sub-card-title">身份与工作类型</view>
+          <view class="sub-card-desc">快速描述你的岗位和用工关系。</view>
+          <view class="form-grid">
+            <view class="form-field">
+              <view class="form-label">岗位名称</view>
+              <input class="form-input" type="text" placeholder="例如：骑手、服务员、普工、销售、会计"
+                     value="{{basicInfo.jobTitle}}"
+                     data-key="jobTitle" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">所在城市</view>
+              <input class="form-input" type="text" placeholder="例如：北京、上海、东莞"
+                     value="{{basicInfo.city}}"
+                     data-key="city" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">职业分类</view>
+              <picker mode="selector" range="{{occupationTypeOptions}}" value="{{basicInfoIdx.occupationTypeIdx}}"
+                      data-key="occupationType" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.occupationType}}">
+                    <text class="form-picker-text">{{basicInfo.occupationType}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">用工关系</view>
+              <picker mode="selector" range="{{employmentTypeOptions}}" value="{{basicInfoIdx.employmentTypeIdx}}"
+                      data-key="employmentType" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.employmentType}}">
+                    <text class="form-picker-text">{{basicInfo.employmentType}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">城市类型</view>
+              <picker mode="selector" range="{{cityTypeOptions}}" value="{{basicInfoIdx.cityTypeIdx}}"
+                      data-key="cityType" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.cityType}}">
+                    <text class="form-picker-text">{{basicInfo.cityType}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">行业类型</view>
+              <picker mode="selector" range="{{industryOptions}}" value="{{basicInfoIdx.industryIdx}}"
+                      data-key="industry" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.industry}}">
+                    <text class="form-picker-text">{{basicInfo.industry}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">公司规模</view>
+              <picker mode="selector" range="{{companySizeOptions}}" value="{{basicInfoIdx.companySizeIdx}}"
+                      data-key="companySize" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.companySize}}">
+                    <text class="form-picker-text">{{basicInfo.companySize}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+          </view>
+        </view>
+
+        <!-- 卡片 2：收入与保障 -->
+        <view class="sub-card">
+          <view class="sub-card-title">收入与保障</view>
+          <view class="sub-card-desc">老板说的 vs 你实际拿到的，以及社保情况。</view>
+          <view class="form-grid">
+            <view class="form-field">
+              <view class="form-label">公司承诺薪资（元/月）</view>
+              <input class="form-input" type="digit" placeholder="招聘/面试/老板承诺的工资"
+                     value="{{basicInfo.promisedSalary}}"
+                     data-key="promisedSalary" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">实际到手薪资（元/月）</view>
+              <input class="form-input" type="digit" placeholder="扣除社保/罚款/食宿后实际拿到"
+                     value="{{basicInfo.actualSalary}}"
+                     data-key="actualSalary" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">薪资结构</view>
+              <picker mode="selector" range="{{salaryStructureOptions}}" value="{{basicInfoIdx.salaryStructureIdx}}"
+                      data-key="salaryStructure" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.salaryStructure}}">
+                    <text class="form-picker-text">{{basicInfo.salaryStructure}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">社保类型</view>
+              <picker mode="selector" range="{{socialSecurityTypeOptions}}" value="{{basicInfoIdx.socialSecurityTypeIdx}}"
+                      data-key="socialSecurityType" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.socialSecurityType}}">
+                    <text class="form-picker-text">{{basicInfo.socialSecurityType}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">个人缴纳社保金额（元/月）</view>
+              <input class="form-input" type="digit" placeholder="不清楚可填 0"
+                     value="{{basicInfo.personalSocialSecurityAmount}}"
+                     data-key="personalSocialSecurityAmount" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">当地同岗位参考收入（元/月）</view>
+              <input class="form-input" type="digit" placeholder="不确定可留空或填 0"
+                     value="{{basicInfo.localAvgSalary}}"
+                     data-key="localAvgSalary" bindinput="handleInput"/>
+            </view>
+          </view>
+        </view>
+
+        <!-- 卡片 3：工时、安全与健康 -->
+        <view class="sub-card">
+          <view class="sub-card-title">工时、安全与健康</view>
+          <view class="sub-card-desc">工作时间、通勤、健康和安全风险。</view>
+          <view class="form-grid">
+            <view class="form-field">
+              <view class="form-label">每日工作时长（小时）</view>
+              <input class="form-input" type="digit" placeholder="例如：10"
+                     value="{{basicInfo.dailyWorkHours}}"
+                     data-key="dailyWorkHours" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">月休天数（天）</view>
+              <input class="form-input" type="digit" placeholder="例如：4"
+                     value="{{basicInfo.monthlyRestDays}}"
+                     data-key="monthlyRestDays" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">每日通勤距离（km）</view>
+              <input class="form-input" type="digit" placeholder="例如：15"
+                     value="{{basicInfo.commuteDist}}"
+                     data-key="commuteDist" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">每日通勤时长（分钟）</view>
+              <input class="form-input" type="digit" placeholder="例如：45"
+                     value="{{basicInfo.commuteDur}}"
+                     data-key="commuteDur" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">是否有重大基础疾病</view>
+              <picker mode="selector" range="{{diseaseTypeOptions}}" value="{{basicInfoIdx.diseaseTypeIdx}}"
+                      data-key="hasMajorDisease" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.hasMajorDisease}}">
+                    <text class="form-picker-text">{{basicInfo.hasMajorDisease}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field" wx:if="{{basicInfo.hasMajorDisease == '有'}}">
+              <view class="form-label">疾病说明</view>
+              <input class="form-input" type="text" placeholder="例如：高血压、腰椎问题、心脏病等，可选填"
+                     value="{{basicInfo.diseaseDetail}}"
+                     data-key="diseaseDetail" bindinput="handleInput"/>
+            </view>
+
+            <view class="form-field form-field-span">
+              <view class="form-label">工作危险度</view>
+              <picker mode="selector" range="{{dangerLevelOptions}}" value="{{basicInfoIdx.dangerLevelIdx}}"
+                      data-key="workDangerLevel" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.workDangerLevel}}">
+                    <text class="form-picker-text">{{basicInfo.workDangerLevel}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+              <view class="form-hint">
+                <text>低：普通办公室/门店、低体力工作　中：长时间站立、搬运、夜班、轻度机械接触</text>
+                <text>高：骑行配送、驾驶、工地、工厂设备、高温高寒　很高：高空、重型机械、危化、频繁事故环境</text>
+              </view>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">在职期间是否出现工伤或事故</view>
+              <picker mode="selector" range="{{injuryTypeOptions}}" value="{{basicInfoIdx.injuryTypeIdx}}"
+                      data-key="hadWorkInjury" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.hadWorkInjury}}">
+                    <text class="form-picker-text">{{basicInfo.hadWorkInjury}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="form-field">
+              <view class="form-label">公司是否及时履行工伤义务</view>
+              <picker mode="selector" range="{{injuryCompanyOptions}}" value="{{basicInfoIdx.injuryCompanyIdx}}"
+                      data-key="injuryHandledByCompany" bindchange="handlePickerChange">
+                <view class="form-picker">
+                  <block wx:if="{{basicInfo.injuryHandledByCompany}}">
+                    <text class="form-picker-text">{{basicInfo.injuryHandledByCompany}}</text>
+                  </block>
+                  <block wx:else>
+                    <text class="form-picker-placeholder">请选择</text>
+                  </block>
+                  <text class="form-picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ Step 2-7：工作板块打分页 ============ -->
+      <view class="card block-card" wx:if="{{currentStep >= 2 && currentStep <= 7 && currentBoardData}}">
+        <view class="h2">{{currentBoardData.icon}} {{currentBoardData.title}}</view>
+        <view class="subtitle-block">{{currentBoardData.desc}}</view>
+
+        <view class="score-average">
+          <text class="score-average-label">当前板块均分</text>
+          <text class="score-average-value">{{currentBoardAverage}}</text>
+          <text class="score-average-unit">/ 10</text>
+        </view>
+
+        <block wx:for="{{currentBoardData.items}}" wx:for-item="item" wx:for-index="idx" wx:key="name">
+          <view class="question-card">
+            <view class="question-title">{{idx + 1}}. {{item.name}}</view>
+            <view wx:if="{{item.type == 'single'}}" class="choice-grid">
+              <block wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="optIdx" wx:key="label">
+                <view class="choice-option {{item.selected == optIdx ? 'choice-option-selected' : ''}}"
+                      hover-class="choice-option-hover"
+                      data-index="{{idx}}"
+                      data-option-index="{{optIdx}}"
+                      bindtap="handleWorkChoice">
+                  <text>{{opt.label}}</text>
+                </view>
+              </block>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- 底部导航按钮 -->
+      <view class="nav-bar">
+        <view class="nav-btn nav-btn-ghost" hover-class="nav-btn-hover" bindtap="prevStep">
+          <text>上一步</text>
+        </view>
+        <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="nextStep">
+          <text wx:if="{{currentStep == 1}}">下一步 → 开始收入与到手钱评分</text>
+          <text wx:elif="{{currentStep == 7}}">下一步 → 城市与机会</text>
+          <text wx:else>下一步</text>
+        </view>
+      </view>
+
+    </block>
+
+    <!-- ============ Step 8：城市与机会 ============ -->
+    <block wx:elif="{{currentStep == 8}}">
+
+      <!-- 顶部进度条：所有步骤统一简化版 -->
+      <view class="progress-bar-wrap">
+        <view class="simple-progress">
+          <view class="simple-progress-header">
+            <text class="simple-progress-count">第 {{currentStep}} 步 / 共 {{totalSteps}} 步</text>
+            <text class="simple-progress-title">{{currentStepTitle}}</text>
+          </view>
+          <view class="simple-progress-track">
+            <view class="simple-progress-fill" style="width: {{progressPercent}}%;"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="card block-card" wx:if="{{currentRealityBoardData}}">
+        <view class="h2">{{currentRealityBoardData.icon}} {{currentRealityBoardData.title}}</view>
+        <view class="subtitle-block">{{currentRealityBoardData.desc}}</view>
+
+        <view class="score-average">
+          <text class="score-average-label">当前板块均分</text>
+          <text class="score-average-value">{{currentBoardAverage}}</text>
+          <text class="score-average-unit">/ 10</text>
+        </view>
+
+        <block wx:for="{{currentRealityBoardData.items}}" wx:for-item="item" wx:for-index="idx" wx:key="name">
+          <view class="question-card">
+            <view class="question-title">{{idx + 1}}. {{item.name}}</view>
+            <view wx:if="{{item.type == 'single'}}" class="choice-grid">
+              <block wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="optIdx" wx:key="label">
+                <view class="choice-option {{item.selected == optIdx ? 'choice-option-selected' : ''}}"
+                      hover-class="choice-option-hover"
+                      data-index="{{idx}}"
+                      data-option-index="{{optIdx}}"
+                      bindtap="handleRealityChoice">
+                  <text>{{opt.label}}</text>
+                </view>
+              </block>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <view class="nav-bar">
+        <view class="nav-btn nav-btn-ghost" hover-class="nav-btn-hover" bindtap="prevStep">
+          <text>上一步</text>
+        </view>
+        <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="nextStep">
+          <text>下一步 → 家庭与现金流</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ Step 9：家庭与现金流 ============ -->
+    <block wx:elif="{{currentStep == 9}}">
+
+      <!-- 顶部进度条：所有步骤统一简化版 -->
+      <view class="progress-bar-wrap">
+        <view class="simple-progress">
+          <view class="simple-progress-header">
+            <text class="simple-progress-count">第 {{currentStep}} 步 / 共 {{totalSteps}} 步</text>
+            <text class="simple-progress-title">{{currentStepTitle}}</text>
+          </view>
+          <view class="simple-progress-track">
+            <view class="simple-progress-fill" style="width: {{progressPercent}}%;"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="card block-card" wx:if="{{currentRealityBoardData}}">
+        <view class="h2">{{currentRealityBoardData.icon}} {{currentRealityBoardData.title}}</view>
+        <view class="subtitle-block">{{currentRealityBoardData.desc}}</view>
+
+        <view class="score-average">
+          <text class="score-average-label">当前板块均分</text>
+          <text class="score-average-value">{{currentBoardAverage}}</text>
+          <text class="score-average-unit">/ 10</text>
+        </view>
+
+        <block wx:for="{{currentRealityBoardData.items}}" wx:for-item="item" wx:for-index="idx" wx:key="name">
+          <view class="question-card">
+            <view class="question-title">{{idx + 1}}. {{item.name}}</view>
+            <view wx:if="{{item.type == 'single'}}" class="choice-grid">
+              <block wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="optIdx" wx:key="label">
+                <view class="choice-option {{item.selected == optIdx ? 'choice-option-selected' : ''}}"
+                      hover-class="choice-option-hover"
+                      data-index="{{idx}}"
+                      data-option-index="{{optIdx}}"
+                      bindtap="handleRealityChoice">
+                  <text>{{opt.label}}</text>
+                </view>
+              </block>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <view class="nav-bar">
+        <view class="nav-btn nav-btn-ghost" hover-class="nav-btn-hover" bindtap="prevStep">
+          <text>上一步</text>
+        </view>
+        <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="nextStep">
+          <text>下一步 → 主观意愿</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ Step 10：主观意愿 ============ -->
+    <block wx:elif="{{currentStep == 10}}">
+
+      <!-- 顶部进度条：所有步骤统一简化版 -->
+      <view class="progress-bar-wrap">
+        <view class="simple-progress">
+          <view class="simple-progress-header">
+            <text class="simple-progress-count">第 {{currentStep}} 步 / 共 {{totalSteps}} 步</text>
+            <text class="simple-progress-title">{{currentStepTitle}}</text>
+          </view>
+          <view class="simple-progress-track">
+            <view class="simple-progress-fill" style="width: {{progressPercent}}%;"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="card block-card" wx:if="{{subjectiveData && subjectiveData.items && subjectiveData.items.length > 0}}">
+        <view class="h2">{{subjectiveData.icon}} {{subjectiveData.title}}</view>
+        <view class="subtitle-block">{{subjectiveData.desc}}</view>
+
+        <view class="score-average">
+          <text class="score-average-label">当前板块均分</text>
+          <text class="score-average-value">{{currentBoardAverage}}</text>
+          <text class="score-average-unit">/ 10</text>
+        </view>
+
+        <block wx:for="{{subjectiveData.items}}" wx:for-item="item" wx:for-index="idx" wx:key="name">
+          <view class="question-card">
+            <view class="question-title">{{idx + 1}}. {{item.name}}</view>
+            <view wx:if="{{item.type == 'single'}}" class="choice-grid">
+              <block wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="optIdx" wx:key="label">
+                <view class="choice-option {{opt.checked ? 'choice-option-selected' : ''}}"
+                      hover-class="choice-option-hover"
+                      data-index="{{idx}}"
+                      data-option-index="{{optIdx}}"
+                      bindtap="handleSubjectiveSingleChoice">
+                  <text>{{opt.label}}</text>
+                </view>
+              </block>
+            </view>
+            <view wx:elif="{{item.type == 'multi'}}" class="choice-grid choice-grid-multi">
+              <block wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="optIdx" wx:key="label">
+                <view class="choice-option {{opt.checked ? 'choice-option-selected' : ''}}"
+                      hover-class="choice-option-hover"
+                      data-index="{{idx}}"
+                      data-option-index="{{optIdx}}"
+                      bindtap="handleSubjectiveMultiChoice">
+                  <text>{{opt.label}}</text>
+                </view>
+              </block>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <view class="nav-bar">
+        <view class="nav-btn nav-btn-ghost" hover-class="nav-btn-hover" bindtap="prevStep">
+          <text>上一步</text>
+        </view>
+        <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="nextStep">
+          <text>生成综合报告</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ Step 11：综合报告 ============ -->
+    <block wx:elif="{{currentStep == 11}}">
+
+      <view class="card block-card" wx:if="{{report}}">
+        <view class="h2">📋 综合报告</view>
+        <view class="subtitle-block">所有板块已完成，以下是综合评估结果。</view>
+
+        <!-- 免责声明 -->
+        <view class="disclaimer-card disclaimer-card-report">
+          <text class="disclaimer-text">⚠️ 测评结果仅供参考，不代表客观结论，也不能作为劳动争议、医疗判断、求职决策的正式依据。</text>
+        </view>
+
+        <!-- 总分圆环 -->
+        <view class="report-total-ring-wrap">
+          <view class="ring-ring"
+                style="background: conic-gradient({{report.scoreColor}} {{report.scorePercent * 3.6}}deg, rgba(0,0,0,0.08) 0deg);">
+            <view class="ring-inner">
+              <view class="ring-value">{{report.score}}</view>
+              <view class="ring-unit">/ 100</view>
+            </view>
+          </view>
+          <view class="report-total-info">
+            <view class="report-total-title">综合参考分</view>
+            <view class="report-risk-badge" style="background: {{report.riskLevel.color}}20; color: {{report.riskLevel.color}};">
+              {{report.riskLevel.text}}
+            </view>
+            <view class="report-mode-tag">
+              {{mode == 'in_career' ? '正在干这份活' : '准备接这份活'}}
+            </view>
+          </view>
+        </view>
+
+        <!-- 基本信息 -->
+        <view class="report-info-grid">
+          <view class="report-info-item" wx:if="{{report.jobTitle}}">
+            <text class="report-info-label">岗位</text>
+            <text class="report-info-value">{{report.jobTitle}}</text>
+          </view>
+          <view class="report-info-item" wx:if="{{report.city}}">
+            <text class="report-info-label">城市</text>
+            <text class="report-info-value">{{report.city}}</text>
+          </view>
+          <view class="report-info-item" wx:if="{{report.occupationType}}">
+            <text class="report-info-label">职业分类</text>
+            <text class="report-info-value">{{report.occupationType}}</text>
+          </view>
+          <view class="report-info-item" wx:if="{{report.actualSalary}}">
+            <text class="report-info-label">实际到手</text>
+            <text class="report-info-value">{{report.actualSalary}}元/月</text>
+          </view>
+          <view class="report-info-item" wx:if="{{report.socialSecurityType}}">
+            <text class="report-info-label">社保类型</text>
+            <text class="report-info-value">{{report.socialSecurityType}}</text>
+          </view>
+          <view class="report-info-item" wx:if="{{report.monthlyRestDays}}">
+            <text class="report-info-label">月休天数</text>
+            <text class="report-info-value">{{report.monthlyRestDays}}天</text>
+          </view>
+        </view>
+
+        <!-- 客观处境评分 -->
+        <view class="report-section-title">客观处境评分</view>
+        <view class="report-breakdown">
+          <view class="breakdown-item">
+            <view class="breakdown-dot breakdown-dot-core"></view>
+            <text class="breakdown-label">工作板块</text>
+            <text class="breakdown-value">{{report.workTotal}}</text>
+          </view>
+          <view class="breakdown-item" wx:if="{{report.realityTotal != null}}">
+            <view class="breakdown-dot breakdown-dot-reality"></view>
+            <text class="breakdown-label">现实维度</text>
+            <text class="breakdown-value">{{report.realityTotal}}</text>
+          </view>
+        </view>
+
+        <!-- 主观信号 -->
+        <view class="report-section-title">主观信号</view>
+        <view class="subjective-signal-card" wx:if="{{mode == 'in_career'}}">
+          <view class="sub-signal-label">离职意愿</view>
+          <view class="sub-signal-tag sub-signal-leave" wx:if="{{report.subjectiveTotal != null && report.subjectiveTotal < 50}}">
+            较强
+          </view>
+          <view class="sub-signal-tag sub-signal-stable" wx:else>
+            正常
+          </view>
+        </view>
+        <view class="subjective-signal-card" wx:if="{{mode == 'new_offer'}}">
+          <view class="sub-signal-label">接受意愿</view>
+          <view class="sub-signal-tag sub-signal-stable">
+            {{report.subjectiveTotal != null && report.subjectiveTotal >= 70 ? '积极' : report.subjectiveTotal != null && report.subjectiveTotal >= 50 ? '一般' : '较弱'}}
+          </view>
+        </view>
+
+        <!-- 核心结论 -->
+        <view class="report-section-title">核心结论</view>
+        <view class="report-conclusion-text">{{report.conclusion}}</view>
+
+        <!-- 板块分析 -->
+        <view class="report-section-title" wx:if="{{report.boardAnalyses && report.boardAnalyses.length > 0}}">板块分析</view>
+        <view class="analysis-list" wx:if="{{report.boardAnalyses && report.boardAnalyses.length > 0}}">
+          <block wx:for="{{report.boardAnalyses}}" wx:for-item="b" wx:key="key">
+            <view class="analysis-card">
+              <view class="analysis-card-header">
+                <text class="analysis-icon">{{b.icon}}</text>
+                <text class="analysis-title">{{b.title}}</text>
+                <view class="analysis-score-badge" style="color: {{b.color}};">
+                  {{b.score}}/100
+                </view>
+              </view>
+              <view class="analysis-risk-tag" style="background: {{b.color}}20; color: {{b.color}};">
+                {{b.level}}
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- 风险提醒 -->
+        <view class="report-section-title report-section-title-warn" wx:if="{{report.riskReminders && report.riskReminders.length > 0}}">
+          ⚠️ 重点风险提醒
+        </view>
+        <view class="risk-reminder-list" wx:if="{{report.riskReminders && report.riskReminders.length > 0}}">
+          <block wx:for="{{report.riskReminders}}" wx:for-item="r" wx:key="title">
+            <view class="risk-reminder-item">
+              <view class="risk-reminder-title">{{r.icon}} {{r.title}}</view>
+              <view class="risk-reminder-text">{{r.text}}</view>
+            </view>
+          </block>
+        </view>
+
+        <!-- 综合建议 -->
+        <view class="report-section-title" wx:if="{{report.suggestions && report.suggestions.length > 0}}">💡 综合建议</view>
+        <view class="suggestion-list" wx:if="{{report.suggestions && report.suggestions.length > 0}}">
+          <block wx:for="{{report.suggestions}}" wx:for-item="s" wx:key="title">
+            <view class="suggestion-item">
+              <view class="suggestion-bullet"></view>
+              <text class="suggestion-text">{{s.icon}} {{s.title}}：{{s.text}}</text>
+            </view>
+          </block>
+        </view>
+
+        <!-- 配套工具 -->
+        <view class="card block-card" wx:if="{{report.toolSection}}">
+          <view class="report-section-title">📋 {{report.toolSection.title}}</view>
+          <view class="subtitle-block">清单仅供参考，请结合你的实际情况调整</view>
+          <view class="tool-list">
+            <block wx:for="{{report.toolSection.items}}" wx:for-item="t" wx:key="title">
+              <view class="tool-item">
+                <view class="tool-icon">{{t.icon}}</view>
+                <view class="tool-content">
+                  <view class="tool-title">{{t.title}}</view>
+                  <view class="tool-desc">{{t.text}}</view>
+                </view>
+              </view>
+            </block>
+          </view>
+        </view>
+
+        <!-- 复制报告 -->
+        <view class="report-actions">
+          <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="copyReport">
+            <text>📋 复制报告</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 历史记录 -->
+      <view class="card block-card" wx:if="{{history.length > 0}}">
+        <view class="h2-row">
+          <view class="h2 h2-inline">📚 历史记录</view>
+          <view class="nav-btn nav-btn-small nav-btn-ghost" hover-class="nav-btn-hover" bindtap="clearHistory">
+            <text>清空</text>
+          </view>
+        </view>
+        <view class="subtitle-block">保留最近 20 条测评记录</view>
+        <view class="history-list">
+          <block wx:for="{{history}}" wx:for-item="h" wx:key="id">
+            <view class="history-item">
+              <view class="history-main">
+                <view class="history-top">
+                  <view class="history-mode {{h.mode == 'new_offer' ? 'history-mode-offer' : 'history-mode-career'}}">
+                    <text>{{h.modeText}}</text>
+                  </view>
+                  <text class="history-score">{{h.totalScore}}</text>
+                  <text class="history-risk" wx:if="{{h.riskLevel}}">{{h.riskLevel}}</text>
+                </view>
+                <view class="history-title">
+                  <text>{{h.jobTitle || '未填岗位'}}</text>
+                  <text class="history-dot-split">·</text>
+                  <text>{{h.city || '未填城市'}}</text>
+                </view>
+                <view class="history-date">{{h.date}}</view>
+                <view class="history-conclusion">{{h.conclusion}}</view>
+              </view>
+              <view class="history-delete" hover-class="history-delete-hover" data-id="{{h.id}}" bindtap="deleteHistoryItem">
+                <text>删除</text>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- 底部导航 -->
+      <view class="nav-bar">
+        <view class="nav-btn nav-btn-ghost" hover-class="nav-btn-hover" bindtap="prevStep">
+          <text>返回修改</text>
+        </view>
+        <view class="nav-btn nav-btn-primary" hover-class="nav-btn-hover" bindtap="updateStep" data-step="0">
+          <text>重新测评</text>
+        </view>
+      </view>
+
+    </block>
+
+  </view>
+</view>

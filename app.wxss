@@ -1,0 +1,72 @@
+/* app.wxss - 全局样式 */
+
+page {
+  --bg: #ffffff;
+  --bg-alt: #f6f5f4;
+  --text: rgba(0, 0, 0, 0.95);
+  --text-secondary: #615d59;
+  --text-muted: #a39e98;
+  --accent: #0075de;
+  --accent-hover: #005bab;
+  --border: rgba(0, 0, 0, 0.1);
+  --danger: #d92d20;
+  --warning: #f79009;
+  --success: #12b76a;
+
+  box-sizing: border-box;
+  background: #f6f5f4;
+  color: rgba(0, 0, 0, 0.95);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 32rpx;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  padding-bottom: env(safe-area-inset-bottom, 0rpx);
+}
+
+view, text, button, input, textarea, picker, slider, scroll-view {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  line-height: normal;
+  font-size: inherit;
+  color: inherit;
+}
+
+button::after {
+  border: none;
+}
+
+input, textarea {
+  box-sizing: border-box;
+  font-family: inherit;
+  color: var(--text);
+}
+
+picker, slider {
+  font-family: inherit;
+}
+
+/* 深色主题变量覆盖 */
+page.theme-dark {
+  --bg: #1a1a1a;
+  --bg-alt: #242424;
+  --text: rgba(255, 255, 255, 0.95);
+  --text-secondary: #a0a0a0;
+  --text-muted: #666666;
+  --accent: #4da3ff;
+  --accent-hover: #3d8fd4;
+  --border: rgba(255, 255, 255, 0.1);
+  --danger: #ff6b6b;
+  --warning: #ffb020;
+  --success: #32d583;
+  background: #1a1a1a;
+  color: rgba(255, 255, 255, 0.95);
+}
